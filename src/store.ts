@@ -1,18 +1,26 @@
-// Team state (zustand + localStorage). Day 1: minimal slots; Day 2 fills in the
-// full per-mon config (Mega/nature/points/ability/moves/item).
+// Team state (zustand + localStorage). Full per-mon config: Champions points /
+// nature / ability / 4 moves / item / Mega forme, plus a per-mon legacy mode
+// (full EV/IV/Tera for HOME-expedition or SV individuals).
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { StatsTable } from '@smogon/calc';
 import type { Lang } from './engine/names';
+import { getSpecies } from './engine/pkmn';
 
 export interface MonSlot {
   id: string;            // unique slot id
-  species: string;       // Showdown id, '' when empty
+  species: string;       // base species id, '' when empty
+  forme?: string;        // selected forme id (Mega); falsy = base
   nature: string;
-  points: Partial<StatsTable>;
+  points: Partial<StatsTable>; // Champions points 0–32
   ability?: string;
   item?: string;
   moves: string[];       // up to 4
+  // Legacy ("傳統") mode — full manual EV/IV + Tera.
+  legacy?: boolean;
+  evs?: Partial<StatsTable>;
+  ivs?: Partial<StatsTable>;
+  tera?: string;
 }
 
 export interface Team {
@@ -31,14 +39,23 @@ function newTeam(name = '我的隊伍'): Team {
   return { id: uid(), name, mons: Array.from({ length: 6 }, emptyMon) };
 }
 
+/** Effective species id fed to the engine (Mega forme overrides base). */
+export const effectiveSpecies = (m: MonSlot): string => m.forme || m.species;
+
 interface AppState {
   lang: Lang;
   teams: Team[];
   activeTeamId: string;
   setLang: (l: Lang) => void;
-  activeTeam: () => Team;
+  // team CRUD
   addTeam: () => void;
+  deleteTeam: (id: string) => void;
+  renameTeam: (id: string, name: string) => void;
+  duplicateTeam: (id: string) => void;
+  setActiveTeam: (id: string) => void;
+  // mon ops
   setMonSpecies: (slotId: string, species: string) => void;
+  updateMon: (slotId: string, patch: Partial<MonSlot>) => void;
   clearMon: (slotId: string) => void;
 }
 
@@ -46,42 +63,72 @@ const initialTeam = newTeam();
 
 export const useStore = create<AppState>()(
   persist(
-    (set, get) => ({
-      lang: 'zh-Hant',
-      teams: [initialTeam],
-      activeTeamId: initialTeam.id,
-      setLang: (lang) => set({ lang }),
-      activeTeam: () => {
-        const { teams, activeTeamId } = get();
-        return teams.find((t) => t.id === activeTeamId) ?? teams[0];
-      },
-      addTeam: () =>
-        set((s) => {
-          const t = newTeam(`隊伍 ${s.teams.length + 1}`);
-          return { teams: [...s.teams, t], activeTeamId: t.id };
-        }),
-      setMonSpecies: (slotId, species) =>
-        set((s) => ({
-          teams: s.teams.map((t) =>
-            t.id !== s.activeTeamId
-              ? t
-              : {
-                  ...t,
-                  mons: t.mons.map((m) =>
-                    m.id === slotId ? { ...m, species } : m
-                  ),
-                }
+    (set) => {
+      // Mutate one mon in the active team.
+      const mutateMon = (
+        s: AppState,
+        slotId: string,
+        fn: (m: MonSlot) => MonSlot
+      ): Pick<AppState, 'teams'> => ({
+        teams: s.teams.map((t) =>
+          t.id !== s.activeTeamId
+            ? t
+            : { ...t, mons: t.mons.map((m) => (m.id === slotId ? fn(m) : m)) }
+        ),
+      });
+
+      return {
+        lang: 'zh-Hant',
+        teams: [initialTeam],
+        activeTeamId: initialTeam.id,
+        setLang: (lang) => set({ lang }),
+
+        addTeam: () =>
+          set((s) => {
+            const t = newTeam(`隊伍 ${s.teams.length + 1}`);
+            return { teams: [...s.teams, t], activeTeamId: t.id };
+          }),
+        deleteTeam: (id) =>
+          set((s) => {
+            if (s.teams.length <= 1) return s; // keep at least one
+            const teams = s.teams.filter((t) => t.id !== id);
+            const activeTeamId =
+              s.activeTeamId === id ? teams[0].id : s.activeTeamId;
+            return { teams, activeTeamId };
+          }),
+        renameTeam: (id, name) =>
+          set((s) => ({ teams: s.teams.map((t) => (t.id === id ? { ...t, name } : t)) })),
+        duplicateTeam: (id) =>
+          set((s) => {
+            const src = s.teams.find((t) => t.id === id);
+            if (!src) return s;
+            const copy: Team = {
+              id: uid(),
+              name: `${src.name} 複製`,
+              mons: src.mons.map((m) => ({ ...m, id: uid() })),
+            };
+            return { teams: [...s.teams, copy], activeTeamId: copy.id };
+          }),
+        setActiveTeam: (id) => set({ activeTeamId: id }),
+
+        setMonSpecies: (slotId, species) =>
+          set((s) =>
+            mutateMon(s, slotId, () => {
+              const sp = getSpecies(species);
+              return {
+                ...emptyMon(),
+                id: slotId,
+                species,
+                ability: sp?.abilities[0],
+              };
+            })
           ),
-        })),
-      clearMon: (slotId) =>
-        set((s) => ({
-          teams: s.teams.map((t) =>
-            t.id !== s.activeTeamId
-              ? t
-              : { ...t, mons: t.mons.map((m) => (m.id === slotId ? emptyMon() : m)) }
-          ),
-        })),
-    }),
+        updateMon: (slotId, patch) =>
+          set((s) => mutateMon(s, slotId, (m) => ({ ...m, ...patch }))),
+        clearMon: (slotId) =>
+          set((s) => mutateMon(s, slotId, () => ({ ...emptyMon(), id: slotId }))),
+      };
+    },
     { name: 'pokehub-teams' }
   )
 );

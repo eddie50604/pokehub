@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Pokemon, Generations } from '@smogon/calc';
-import { champToCalc } from './champions';
+import { champToCalc, champRealStat, realStatEv } from './champions';
 import { effectiveness, dex } from './effectiveness';
 import { calcDamage } from './calc';
 
@@ -19,6 +19,18 @@ describe('champToCalc — Garchomp Atk points → real stat (Adamant)', () => {
   it('16 pts → 182', () => expect(atkStat('Garchomp', 16, 'Adamant')).toBe(182));
   it('31 pts → 199', () => expect(atkStat('Garchomp', 31, 'Adamant')).toBe(199));
   it('32 pts → 200', () => expect(atkStat('Garchomp', 32, 'Adamant')).toBe(200));
+});
+
+describe('champRealStat — display helper matches engine (Garchomp atk=130)', () => {
+  it('0/16/31/32 pts (Adamant) → 165/182/199/200', () => {
+    expect(champRealStat(130, 'atk', 0, 'Adamant')).toBe(165);
+    expect(champRealStat(130, 'atk', 16, 'Adamant')).toBe(182);
+    expect(champRealStat(130, 'atk', 31, 'Adamant')).toBe(199);
+    expect(champRealStat(130, 'atk', 32, 'Adamant')).toBe(200);
+  });
+  it('realStatEv 252 EV Adamant atk = 200 (legacy mode parity)', () => {
+    expect(realStatEv(130, 'atk', 252, 'Adamant')).toBe(200);
+  });
 });
 
 describe('effectiveness — type matrix', () => {

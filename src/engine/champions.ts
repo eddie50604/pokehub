@@ -1,6 +1,7 @@
 // Champions number system → @smogon/calc inputs (brief §2).
 // Champions: IV fixed 31, Lv fixed 50, "ability points" 0–32 per stat (total 66),
 // where 1 point = +1 real stat. Verified equivalent to EV = min(points*8, 252).
+import { calcStat } from '@smogon/calc';
 import type { StatsTable } from '@smogon/calc';
 
 export type StatKey = keyof StatsTable; // hp | atk | def | spa | spd | spe
@@ -47,3 +48,27 @@ export const pointsSpent = (points: Partial<StatsTable>): number =>
 /** Clamp a single stat's points to the 0–32 range. */
 export const clampPoint = (n: number): number =>
   Math.max(0, Math.min(CHAMP_POINT_CAP, Math.floor(n || 0)));
+
+/**
+ * Real stat value for a Champions spread (IV 31, Lv 50). Mirrors what the damage
+ * engine sees, so the editor shows the exact number used in calcs.
+ */
+export function champRealStat(
+  base: number,
+  stat: StatKey,
+  points: number,
+  nature: string
+): number {
+  // Nature only affects non-HP stats; calcStat ignores it for HP.
+  return calcStat(9, stat, base, 31, pointsToEv(points), 50, nature);
+}
+
+/** Real stat from a raw EV value (legacy mode), IV 31 / Lv 50. */
+export function realStatEv(
+  base: number,
+  stat: StatKey,
+  ev: number,
+  nature: string
+): number {
+  return calcStat(9, stat, base, 31, Math.min(Math.max(ev, 0), 252), 50, nature);
+}

@@ -33,6 +33,70 @@ export function iconStyle(name: string): React.CSSProperties {
   return Icons.getPokemon(name).css as React.CSSProperties;
 }
 
+export interface MoveInfo {
+  id: string;
+  name: string;
+  type: string;
+  category: 'Physical' | 'Special' | 'Status';
+  basePower: number;
+}
+
+export function getMove(id: string): MoveInfo | null {
+  const m = dex.moves.get(id);
+  if (!m.exists) return null;
+  return {
+    id: m.id,
+    name: m.name,
+    type: m.type,
+    category: m.category as MoveInfo['category'],
+    basePower: m.basePower,
+  };
+}
+
+export interface NatureInfo {
+  id: string;
+  name: string;
+  plus?: string;  // boosted stat key, undefined when neutral
+  minus?: string; // lowered stat key
+}
+
+let _natures: NatureInfo[] | null = null;
+/** All 25 natures with their +/- stat keys (cached). */
+export function allNatures(): NatureInfo[] {
+  if (_natures) return _natures;
+  _natures = dex.natures.all().map((n) => ({
+    id: n.id,
+    name: n.name,
+    plus: n.plus as string | undefined,
+    minus: n.minus as string | undefined,
+  }));
+  return _natures;
+}
+
+export interface FormeOption {
+  id: string;    // species id to feed the engine
+  label: string; // e.g. 'Base' | 'Mega-X'
+  isMega: boolean;
+  requiredItem?: string;
+}
+
+/**
+ * Forme options for a base species: always Base, plus any Mega formes
+ * (brief §3.2 "假設 Mega" / §3.1 Mega 型態切換).
+ */
+export function formeOptions(baseSpeciesId: string): FormeOption[] {
+  const base = dex.species.get(baseSpeciesId);
+  if (!base.exists) return [];
+  const opts: FormeOption[] = [{ id: base.id, label: 'Base', isMega: false }];
+  for (const formeName of base.otherFormes ?? []) {
+    const f = dex.species.get(formeName);
+    if (f.isMega) {
+      opts.push({ id: f.id, label: f.forme || 'Mega', isMega: true, requiredItem: f.requiredItem });
+    }
+  }
+  return opts;
+}
+
 /** HOME-style 3D render URL (PokeAPI sprites repo, by national dex number). */
 const HOME_BASE =
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home';
