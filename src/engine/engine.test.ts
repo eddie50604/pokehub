@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { Pokemon, Generations } from '@smogon/calc';
 import { champToCalc, champRealStat, realStatEv } from './champions';
-import { effectiveness, dex } from './effectiveness';
+import {
+  effectiveness,
+  effectivenessWithAbilities,
+  bestMove,
+  assumableAbilities,
+  dex,
+} from './effectiveness';
 import { calcDamage } from './calc';
 
 const GEN = Generations.get(9);
@@ -50,6 +56,53 @@ describe('Bronzong ability pool (assume-ability toggle source)', () => {
   it('legal abilities are Levitate / Heatproof / Heavy Metal', () => {
     const a = dex.species.get('Bronzong').abilities;
     expect(Object.values(a).sort()).toEqual(['Heatproof', 'Heavy Metal', 'Levitate']);
+  });
+});
+
+describe('6×6 matrix — assume mechanics (brief §3.2)', () => {
+  const bronzong = dex.species.get('Bronzong').types;   // Steel/Psychic
+  const rotomwash = dex.species.get('Rotom-Wash').types; // Electric/Water
+
+  it('Bronzong assumable abilities = Levitate / Heatproof (Heavy Metal has no mod)', () => {
+    const pool = Object.values(dex.species.get('Bronzong').abilities);
+    expect(assumableAbilities(pool).sort()).toEqual(['Heatproof', 'Levitate']);
+  });
+
+  it('assume Heatproof halves Fire (×2 → ×0.5 on Steel/Psychic)', () => {
+    expect(effectiveness('Fire', bronzong)).toBe(2);
+    expect(effectivenessWithAbilities('Fire', bronzong, { defAbility: 'heatproof' })).toBe(0.5);
+  });
+
+  it('Rotom-Wash unique ability Levitate negates Ground (×2 → ×0)', () => {
+    expect(effectiveness('Ground', rotomwash)).toBe(2);
+    expect(effectivenessWithAbilities('Ground', rotomwash, { defAbility: 'Levitate' })).toBe(0);
+  });
+
+  it('Mold Breaker ignores Levitate (Ground back to ×2)', () => {
+    expect(
+      effectivenessWithAbilities('Ground', rotomwash, { defAbility: 'levitate', atkAbility: 'moldbreaker' })
+    ).toBe(2);
+  });
+
+  it('Scrappy lets Normal hit Ghost (×0 → ×1)', () => {
+    expect(effectiveness('Normal', ['Ghost'])).toBe(0);
+    expect(effectivenessWithAbilities('Normal', ['Ghost'], { atkAbility: 'scrappy' })).toBe(1);
+  });
+
+  it('assume-Mega connection: Charizard Fire/Flying immune to Ground → Mega-X Fire/Dragon takes ×2', () => {
+    // Toggling Mega-X drops the Flying immunity; Fire is weak to Ground, so EQ
+    // flips ×0 → ×2 (the brief's "×0 變 ×2"; its parenthetical "×1" was a slip).
+    const base = dex.species.get('Charizard').types;       // Fire/Flying
+    const megaX = dex.species.get('Charizard-Mega-X').types; // Fire/Dragon
+    expect(effectiveness('Ground', base)).toBe(0);
+    expect(effectiveness('Ground', megaX)).toBe(2);
+  });
+
+  it('bestMove picks the strongest attacking type', () => {
+    // Earthquake(Ground)+Flamethrower(Fire) into Bronzong(Steel/Psychic):
+    // Ground ×2, Fire ×2 → best ×2
+    const b = bestMove(['Ground', 'Fire'], bronzong);
+    expect(b?.mult).toBe(2);
   });
 });
 

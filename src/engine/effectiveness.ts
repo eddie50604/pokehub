@@ -105,3 +105,35 @@ export function bestMultiplier(
     0
   );
 }
+
+/**
+ * Best attacking type and its multiplier (for matrix cell colour + label).
+ * Returns null when there are no attacking types to consider.
+ */
+export function bestMove(
+  atkTypes: readonly string[],
+  defTypes: readonly string[],
+  opts: EffOptions = {}
+): { type: string; mult: number } | null {
+  if (atkTypes.length === 0) return null;
+  let best: { type: string; mult: number } | null = null;
+  for (const t of atkTypes) {
+    const mult = effectivenessWithAbilities(t, defTypes, opts);
+    if (!best || mult > best.mult) best = { type: t, mult };
+  }
+  return best;
+}
+
+/** Per-type multipliers for the expand panel (one entry per attacking type). */
+export function perTypeMultipliers(
+  atkTypes: readonly string[],
+  defTypes: readonly string[],
+  opts: EffOptions = {}
+): { type: string; mult: number }[] {
+  return atkTypes.map((t) => ({ type: t, mult: effectivenessWithAbilities(t, defTypes, opts) }));
+}
+
+/** Defensive abilities (from a pool) that actually change a multiplier. */
+export function assumableAbilities(abilityPool: readonly string[]): string[] {
+  return abilityPool.filter((a) => toId(a) in DEF_ABILITY_MODS);
+}

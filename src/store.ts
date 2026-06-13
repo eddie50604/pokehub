@@ -29,7 +29,22 @@ export interface Team {
   mons: MonSlot[];
 }
 
+/** Opponent slot for the 6×6 matrix — only species/forme are knowable; the
+ *  assumed defensive ability is a user toggle (brief §3.2). */
+export interface OppSlot {
+  id: string;
+  species: string;       // base species id, '' when empty
+  forme?: string;        // assumed Mega forme
+  assumeAbility?: string; // assumed defensive ability id (toId)
+}
+
+export type View = 'team' | 'matrix';
+
 const uid = () => Math.random().toString(36).slice(2, 9);
+
+function emptyOpp(): OppSlot {
+  return { id: uid(), species: '' };
+}
 
 export function emptyMon(): MonSlot {
   return { id: uid(), species: '', nature: 'Hardy', points: {}, moves: [] };
@@ -40,13 +55,18 @@ function newTeam(name = '我的隊伍'): Team {
 }
 
 /** Effective species id fed to the engine (Mega forme overrides base). */
-export const effectiveSpecies = (m: MonSlot): string => m.forme || m.species;
+export const effectiveSpecies = (m: { species: string; forme?: string }): string =>
+  m.forme || m.species;
 
 interface AppState {
   lang: Lang;
+  view: View;
   teams: Team[];
   activeTeamId: string;
+  opponents: OppSlot[];
+  recentOpponents: string[];
   setLang: (l: Lang) => void;
+  setView: (v: View) => void;
   // team CRUD
   addTeam: () => void;
   deleteTeam: (id: string) => void;
@@ -57,6 +77,11 @@ interface AppState {
   setMonSpecies: (slotId: string, species: string) => void;
   updateMon: (slotId: string, patch: Partial<MonSlot>) => void;
   clearMon: (slotId: string) => void;
+  // opponent ops
+  setOpponentSpecies: (slotId: string, species: string) => void;
+  updateOpponent: (slotId: string, patch: Partial<OppSlot>) => void;
+  clearOpponent: (slotId: string) => void;
+  resetOpponents: () => void;
 }
 
 const initialTeam = newTeam();
@@ -79,9 +104,13 @@ export const useStore = create<AppState>()(
 
       return {
         lang: 'zh-Hant',
+        view: 'team',
         teams: [initialTeam],
         activeTeamId: initialTeam.id,
+        opponents: Array.from({ length: 6 }, emptyOpp),
+        recentOpponents: [],
         setLang: (lang) => set({ lang }),
+        setView: (view) => set({ view }),
 
         addTeam: () =>
           set((s) => {
@@ -127,6 +156,26 @@ export const useStore = create<AppState>()(
           set((s) => mutateMon(s, slotId, (m) => ({ ...m, ...patch }))),
         clearMon: (slotId) =>
           set((s) => mutateMon(s, slotId, () => ({ ...emptyMon(), id: slotId }))),
+
+        setOpponentSpecies: (slotId, species) =>
+          set((s) => ({
+            opponents: s.opponents.map((o) =>
+              o.id === slotId ? { id: slotId, species } : o
+            ),
+            recentOpponents: species
+              ? [species, ...s.recentOpponents.filter((r) => r !== species)].slice(0, 12)
+              : s.recentOpponents,
+          })),
+        updateOpponent: (slotId, patch) =>
+          set((s) => ({
+            opponents: s.opponents.map((o) => (o.id === slotId ? { ...o, ...patch } : o)),
+          })),
+        clearOpponent: (slotId) =>
+          set((s) => ({
+            opponents: s.opponents.map((o) => (o.id === slotId ? emptyOpp() : o)),
+          })),
+        resetOpponents: () =>
+          set({ opponents: Array.from({ length: 6 }, emptyOpp) }),
       };
     },
     { name: 'pokehub-teams' }

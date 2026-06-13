@@ -41,6 +41,16 @@ export interface MoveInfo {
   basePower: number;
 }
 
+/** Unique attacking (non-Status) move types for a mon's move set. */
+export function attackingMoveTypes(moveIds: string[]): string[] {
+  const types = new Set<string>();
+  for (const id of moveIds) {
+    const m = getMove(id);
+    if (m && m.category !== 'Status') types.add(m.type);
+  }
+  return [...types];
+}
+
 export function getMove(id: string): MoveInfo | null {
   const m = dex.moves.get(id);
   if (!m.exists) return null;
