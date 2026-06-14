@@ -61,10 +61,14 @@ export function Calculator() {
     const atkMon: ChampMon = {
       species: effectiveSpecies(attacker),
       nature: attacker.nature,
-      points: attacker.legacy ? {} : attacker.points,
+      points: attacker.points,
       ability: attacker.ability,
       item: attacker.item,
       boosts: calc.atkBoosts,
+      legacy: attacker.legacy,
+      evs: attacker.evs,
+      ivs: attacker.ivs,
+      tera: attacker.tera,
     };
     const defMon: ChampMon = {
       species: defEffId,

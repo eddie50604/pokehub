@@ -42,20 +42,26 @@ export interface ChampMon {
   hpPercent?: number;
   boosts?: Partial<StatsTable>;
   status?: string;
+  /** Legacy ("傳統") mode — use raw EV/IV/Tera instead of Champions points. */
+  legacy?: boolean;
+  evs?: Partial<StatsTable>;
+  ivs?: Partial<StatsTable>;
+  tera?: string;
 }
 
-/** Build a @smogon/calc Pokemon from a Champions-mode spread. */
+/** Build a @smogon/calc Pokemon from a Champions-mode spread (or legacy EV/IV). */
 export function buildPokemon(mon: ChampMon, moves?: string[]): Pokemon {
   const c = champToCalc(mon.points, mon.nature);
   const p = new Pokemon(GEN, mon.species, {
-    level: c.level,
-    nature: c.nature,
-    ivs: c.ivs,
-    evs: c.evs,
+    level: 50,
+    nature: mon.nature,
+    ivs: mon.legacy ? { ...c.ivs, ...mon.ivs } : c.ivs,
+    evs: mon.legacy ? (mon.evs ?? {}) : c.evs,
     ability: mon.ability,
     item: mon.item,
     boosts: mon.boosts,
     status: mon.status as never,
+    teraType: mon.legacy ? (mon.tera as never) : undefined,
     moves,
   });
   if (mon.hpPercent != null && mon.hpPercent < 100) {
