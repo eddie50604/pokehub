@@ -3,6 +3,7 @@ import { getSpecies, formeOptions, allNatures, getMove } from '../engine/pkmn';
 import { localName, toId } from '../engine/names';
 import type { StatKey } from '../engine/champions';
 import { PokeIcon } from './PokeIcon';
+import { HomeSprite } from './HomeSprite';
 import { StatSpread } from './StatSpread';
 import { ComboSearch } from './ComboSearch';
 
@@ -59,9 +60,14 @@ export function MonEditor({ mon }: { mon: MonSlot }) {
     <div className="rounded-xl bg-neutral-900 p-3 ring-1 ring-neutral-800">
       {/* header */}
       <div className="mb-2 flex items-center gap-2">
-        <PokeIcon species={effId} />
+        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-neutral-800/60">
+          <HomeSprite species={mon.species} size={52} />
+        </div>
         <div className="flex-1">
-          <div className="text-sm font-medium">{localName('species', mon.species, lang)}</div>
+          <div className="flex items-center gap-1 text-sm font-medium">
+            <PokeIcon species={effId} />
+            {localName('species', mon.species, lang)}
+          </div>
           <div className="text-xs text-neutral-500">
             #{sp.num} · {sp.types.join(' / ')} · BST {sp.bst}
           </div>

@@ -112,6 +112,10 @@ export default function App() {
       </nav>
 
       {view === 'team' ? <TeamBuilder /> : view === 'matrix' ? <SelectionMatrix /> : <Calculator />}
+
+      <footer className="mt-8 border-t border-neutral-800 pt-3 text-[11px] leading-relaxed text-neutral-600">
+        以本家 Gen 9 公式計算（@smogon/calc）。非營利、教育用途；寶可夢圖像與名稱版權歸 The Pokémon Company / Nintendo / Game Freak，本工具與官方無關。
+      </footer>
     </div>
   );
 }

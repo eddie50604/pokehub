@@ -193,8 +193,29 @@ export function SelectionMatrix() {
         </div>
       )}
 
+      {/* colour legend */}
+      {myMons.length > 0 && filledOpps.length > 0 && <Legend />}
+
       {/* expand panel */}
       {sel && <ExpandPanel monId={sel.monId} oppId={sel.oppId} onClose={() => setSel(null)} />}
+    </div>
+  );
+}
+
+function Legend() {
+  const items = [4, 2, 1, 0.5, 0.25, 0];
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500">
+      <span>圖例：</span>
+      {items.map((m) => {
+        const st = multStyle(m);
+        return (
+          <span key={m} className="rounded px-1.5 py-0.5 font-semibold" style={{ background: st.bg, color: st.fg }}>
+            {st.label}
+          </span>
+        );
+      })}
+      <span className="ml-1">點格可展開逐招並進入傷害細算</span>
     </div>
   );
 }

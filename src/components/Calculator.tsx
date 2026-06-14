@@ -7,6 +7,7 @@ import { STAT_KEYS, type StatKey } from '../engine/champions';
 import { ComboSearch } from './ComboSearch';
 import { SpeciesSelect } from './SpeciesSelect';
 import { PokeIcon } from './PokeIcon';
+import { HomeSprite } from './HomeSprite';
 
 const STAT_SHORT: Record<string, string> = {
   atk: '攻', def: '防', spa: '特攻', spd: '特防', spe: '速',
@@ -143,6 +144,9 @@ export function Calculator() {
         ) : defSp ? (
           <div className="space-y-2">
             <div className="flex items-center gap-2">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-neutral-800/60">
+                <HomeSprite species={calc.defSpecies} size={44} />
+              </div>
               <PokeIcon species={defEffId} />
               <span className="flex-1 text-sm">{localName('species', calc.defSpecies, lang)} <span className="text-xs text-neutral-500">{defSp.types.join(' / ')}</span></span>
               <button onClick={() => setCalc({ defSpecies: '', defForme: undefined })} className="text-xs text-neutral-500 hover:text-neutral-300">更換</button>
