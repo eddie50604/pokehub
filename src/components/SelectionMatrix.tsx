@@ -243,11 +243,34 @@ function ExpandPanel({ monId, oppId, onClose }: { monId: string; oppId: string; 
   const lang = useStore((s) => s.lang);
   const team = useStore((s) => s.teams.find((t) => t.id === s.activeTeamId)!);
   const opp = useStore((s) => s.opponents.find((o) => o.id === oppId));
+  const openCalc = useStore((s) => s.openCalc);
   const mon = team.mons.find((m) => m.id === monId);
   if (!mon || !opp) return null;
   const oppSp = getSpecies(effectiveSpecies(opp));
   if (!oppSp) return null;
   const defAbility = effOppAbility(opp);
+
+  // Best damaging move to pre-select in the calculator.
+  function bestMoveId(): string {
+    const attacking = mon!.moves.filter((id) => { const m = getMove(id); return m && m.category !== 'Status'; });
+    let best = ''; let bestMult = -1;
+    for (const id of attacking) {
+      const m = getMove(id)!;
+      const mult = effectivenessWithAbilities(m.type, oppSp!.types, { defAbility, atkAbility: mon!.ability });
+      if (mult > bestMult) { bestMult = mult; best = id; }
+    }
+    return best || attacking[0] || '';
+  }
+
+  function drill() {
+    openCalc({
+      attackerMonId: mon!.id,
+      moveId: bestMoveId(),
+      defSpecies: opp!.species,
+      defForme: opp!.forme,
+      defAbility,
+    });
+  }
 
   return (
     <div className="mt-3 rounded-xl bg-neutral-900 p-3 ring-1 ring-violet-500/40">
@@ -295,7 +318,7 @@ function ExpandPanel({ monId, oppId, onClose }: { monId: string; oppId: string; 
       </div>
 
       <button
-        onClick={() => alert('傷害細算將於 Day 4 串接（自動帶入雙方與假設狀態）')}
+        onClick={drill}
         className="mt-3 w-full rounded-lg bg-violet-600 py-2 text-sm font-medium text-white hover:bg-violet-500"
       >進入傷害細算 →</button>
     </div>

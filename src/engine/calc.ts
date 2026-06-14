@@ -1,8 +1,34 @@
 // Damage / guaranteed-KO wrapper around @smogon/calc (brief §3.3).
-import { calculate, Generations, Pokemon, Move } from '@smogon/calc';
-import type { Field } from '@smogon/calc';
+import { calculate, Generations, Pokemon, Move, Field } from '@smogon/calc';
 import { champToCalc } from './champions';
 import type { StatsTable } from '@smogon/calc';
+
+export type Weather = 'Sand' | 'Sun' | 'Rain' | 'Snow';
+export type Terrain = 'Electric' | 'Grassy' | 'Psychic' | 'Misty';
+
+export interface FieldOptions {
+  gameType?: 'Singles' | 'Doubles';
+  weather?: Weather;
+  terrain?: Terrain;
+  /** Defender-side screens. */
+  reflect?: boolean;
+  lightScreen?: boolean;
+  auroraVeil?: boolean;
+}
+
+/** Build a @smogon/calc Field from simple toggles (screens on the defender side). */
+export function buildField(o: FieldOptions = {}): Field {
+  return new Field({
+    gameType: o.gameType ?? 'Singles',
+    weather: o.weather,
+    terrain: o.terrain,
+    defenderSide: {
+      isReflect: !!o.reflect,
+      isLightScreen: !!o.lightScreen,
+      isAuroraVeil: !!o.auroraVeil,
+    },
+  } as ConstructorParameters<typeof Field>[0]);
+}
 
 export const GEN = Generations.get(9);
 
@@ -57,8 +83,23 @@ export function calcDamage(
   const move = new Move(GEN, moveName);
   const result = calculate(GEN, atk, def, move, field);
 
-  const [lo, hi] = result.range();
   const maxHP = def.maxHP();
+  let lo = 0, hi = 0;
+  try {
+    [lo, hi] = result.range();
+  } catch {
+    lo = 0; hi = 0;
+  }
+  // No-effect / 0-damage moves (e.g. immunity ability or type) — @smogon/calc's
+  // kochance()/desc() assert on all-zero damage, so short-circuit cleanly.
+  if (hi === 0) {
+    return {
+      range: [0, 0],
+      rangePercent: [0, 0],
+      ko: { chance: 0, n: 0, text: '無效果（0 傷害）' },
+      desc: `${move.name} 對 ${def.name}：無效果（0 傷害）`,
+    };
+  }
   return {
     range: [lo, hi],
     rangePercent: [(lo / maxHP) * 100, (hi / maxHP) * 100],

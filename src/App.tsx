@@ -2,6 +2,7 @@ import { useStore } from './store';
 import { SpeciesSelect } from './components/SpeciesSelect';
 import { MonEditor } from './components/MonEditor';
 import { SelectionMatrix } from './components/SelectionMatrix';
+import { Calculator } from './components/Calculator';
 
 function TeamBar() {
   const teams = useStore((s) => s.teams);
@@ -78,6 +79,7 @@ export default function App() {
   const tabs: { id: typeof view; label: string }[] = [
     { id: 'team', label: '隊伍建構' },
     { id: 'matrix', label: '6×6 選出表' },
+    { id: 'calc', label: '確殺計算' },
   ];
 
   return (
@@ -109,7 +111,7 @@ export default function App() {
         ))}
       </nav>
 
-      {view === 'team' ? <TeamBuilder /> : <SelectionMatrix />}
+      {view === 'team' ? <TeamBuilder /> : view === 'matrix' ? <SelectionMatrix /> : <Calculator />}
     </div>
   );
 }

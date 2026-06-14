@@ -8,7 +8,8 @@ import {
   assumableAbilities,
   dex,
 } from './effectiveness';
-import { calcDamage } from './calc';
+import { calcDamage, buildField } from './calc';
+import { defenderPresets } from './presets';
 
 const GEN = Generations.get(9);
 
@@ -121,5 +122,27 @@ describe('originalCurHP — half HP flips 2HKO → OHKO', () => {
     const r = calcDamage(attacker, { ...defender, hpPercent: 50 }, 'Earthquake');
     expect(r.ko.n).toBe(1);
     expect(r.ko.chance).toBe(1); // guaranteed
+  });
+});
+
+describe('field + presets (brief §3.3)', () => {
+  const attacker = { species: 'Garchomp', nature: 'Adamant', points: { atk: 32 } as Record<string, number> };
+  const defender = { species: 'Garchomp', nature: 'Adamant', points: {} as Record<string, number> };
+
+  it('Reflect reduces physical damage', () => {
+    const plain = calcDamage(attacker, defender, 'Earthquake');
+    const screened = calcDamage(attacker, defender, 'Earthquake', buildField({ reflect: true }));
+    expect(screened.range[1]).toBeLessThan(plain.range[1]);
+  });
+
+  it('defender presets switch defence stat by move category', () => {
+    expect(defenderPresets('Physical')[2].points).toMatchObject({ hp: 32, def: 32 });
+    expect(defenderPresets('Special')[2].points).toMatchObject({ hp: 32, spd: 32 });
+  });
+
+  it('Mega defender resolves and produces a KO verdict', () => {
+    const r = calcDamage(attacker, { species: 'charizardmegax', nature: 'Hardy', points: {} }, 'Earthquake');
+    expect(r.ko.n).toBeGreaterThanOrEqual(1);
+    expect(r.desc.length).toBeGreaterThan(0);
   });
 });

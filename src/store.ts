@@ -38,7 +38,45 @@ export interface OppSlot {
   assumeAbility?: string; // assumed defensive ability id (toId)
 }
 
-export type View = 'team' | 'matrix';
+export type View = 'team' | 'matrix' | 'calc';
+
+/** Damage-calculator working state (brief §3.3). Defender is editable and can be
+ *  seeded from a 6×6 cell drill-down. */
+export interface CalcState {
+  attackerMonId: string;   // a filled mon from the active team
+  moveId: string;          // chosen attacking move id
+  defSpecies: string;
+  defForme?: string;
+  defAbility?: string;
+  defItem?: string;
+  defNature: string;
+  defPoints: Partial<StatsTable>;
+  defHpPercent: number;    // 0–100
+  atkBoosts: Partial<StatsTable>;
+  defBoosts: Partial<StatsTable>;
+  weather?: string;
+  terrain?: string;
+  reflect: boolean;
+  lightScreen: boolean;
+  auroraVeil: boolean;
+  gameType: 'Singles' | 'Doubles';
+}
+
+function defaultCalc(): CalcState {
+  return {
+    attackerMonId: '', moveId: '', defSpecies: '', defNature: 'Hardy',
+    defPoints: {}, defHpPercent: 100, atkBoosts: {}, defBoosts: {},
+    reflect: false, lightScreen: false, auroraVeil: false, gameType: 'Singles',
+  };
+}
+
+export interface DrillParams {
+  attackerMonId: string;
+  moveId: string;
+  defSpecies: string;
+  defForme?: string;
+  defAbility?: string;
+}
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -82,6 +120,10 @@ interface AppState {
   updateOpponent: (slotId: string, patch: Partial<OppSlot>) => void;
   clearOpponent: (slotId: string) => void;
   resetOpponents: () => void;
+  // calculator
+  calc: CalcState;
+  setCalc: (patch: Partial<CalcState>) => void;
+  openCalc: (p: DrillParams) => void;
 }
 
 const initialTeam = newTeam();
@@ -176,6 +218,21 @@ export const useStore = create<AppState>()(
           })),
         resetOpponents: () =>
           set({ opponents: Array.from({ length: 6 }, emptyOpp) }),
+
+        calc: defaultCalc(),
+        setCalc: (patch) => set((s) => ({ calc: { ...s.calc, ...patch } })),
+        openCalc: (p) =>
+          set({
+            view: 'calc',
+            calc: {
+              ...defaultCalc(),
+              attackerMonId: p.attackerMonId,
+              moveId: p.moveId,
+              defSpecies: p.defSpecies,
+              defForme: p.defForme,
+              defAbility: p.defAbility,
+            },
+          }),
       };
     },
     { name: 'pokehub-teams' }
